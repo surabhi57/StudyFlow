@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StudyFlow - Adaptive College Study Planner</title>
+  <meta name="description" content="Adaptive study planner for college students with dynamic topic priority engine, automated daily schedule generator, Pomodoro timer, and AI Study Assistant.">
+  <!-- Fonts & Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+  <!-- Top App Navigation -->
+  <header class="app-header">
+    <div class="nav-container">
+      <a href="#" class="logo">
+        <div class="logo-icon"><i class="fa-solid fa-graduation-cap"></i></div>
+        <span>Study<span class="gradient-text">Flow</span></span>
+      </a>
+
+      <ul class="nav-links">
+        <li class="nav-item"><button class="active" onclick="switchTab('dashboard')"><i class="fa-solid fa-chart-line"></i> Dashboard</button></li>
+        <li class="nav-item"><button onclick="switchTab('schedule')"><i class="fa-regular fa-calendar-check"></i> Today's Schedule</button></li>
+        <li class="nav-item"><button onclick="switchTab('subjects')"><i class="fa-solid fa-book"></i> Subjects & Topics</button></li>
+        <li class="nav-item"><button onclick="switchTab('exams')"><i class="fa-solid fa-pen-ruler"></i> Exams</button></li>
+        <li class="nav-item"><button onclick="switchTab('pomodoro')"><i class="fa-solid fa-stopwatch"></i> Pomodoro</button></li>
+        <li class="nav-item"><button onclick="switchTab('analytics')"><i class="fa-solid fa-chart-pie"></i> Analytics</button></li>
+        <li class="nav-item"><button onclick="switchTab('ai')"><i class="fa-solid fa-robot"></i> AI Assistant</button></li>
+      </ul>
+
+      <div class="user-status" id="nav-user-area">
+        <div class="streak-badge"><i class="fa-solid fa-fire"></i> <span id="user-streak-val">5</span> Days</div>
+        <button class="btn-outline" onclick="openAuthModal()"><i class="fa-solid fa-right-to-bracket"></i> Login / Register</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main View Container -->
+  <main class="main-wrapper">
+
+    <!-- 1. DASHBOARD VIEW -->
+    <section id="tab-dashboard" class="tab-content active">
+      <!-- Welcome Banner -->
+      <div style="margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+        <div>
+          <h1 style="font-size: 2rem;">Welcome Back, <span id="dash-user-name" class="gradient-text">Student</span> 👋</h1>
+          <p style="color: var(--text-muted);">Here is your adaptive study plan for today based on exam proximity and remaining workload.</p>
+        </div>
+        <div>
+          <button class="btn-primary" onclick="triggerAutoReschedule()"><i class="fa-solid fa-rotate-right"></i> Recalculate Priorities</button>
+        </div>
+      </div>
+
+      <!-- Overview Stats Cards -->
+      <div class="grid-3" style="margin-bottom: 2rem;">
+        <div class="card stat-card">
+          <div class="stat-icon" style="background: rgba(99, 102, 241, 0.15); color: #818cf8;"><i class="fa-solid fa-clock"></i></div>
+          <div>
+            <div class="stat-val" id="stat-today-hours">0 / 4 hrs</div>
+            <div class="stat-lbl">Today's Allocated Study Time</div>
+          </div>
+        </div>
+
+        <div class="card stat-card">
+          <div class="stat-icon" style="background: rgba(245, 158, 11, 0.15); color: #fbbf24;"><i class="fa-solid fa-fire"></i></div>
+          <div>
+            <div class="stat-val" id="stat-streak">5 Days</div>
+            <div class="stat-lbl">Active Study Streak</div>
+          </div>
+        </div>
+
+        <div class="card stat-card">
+          <div class="stat-icon" style="background: rgba(16, 185, 129, 0.15); color: #34d399;"><i class="fa-solid fa-trophy"></i></div>
+          <div>
+            <div class="stat-val" id="stat-total-hours">12.0 hrs</div>
+            <div class="stat-lbl">Total Hours Completed</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- Today's Schedule Card -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title"><i class="fa-regular fa-calendar-check" style="color: var(--primary);"></i> Today's Schedule</h2>
+            <span id="dash-schedule-date" style="font-size: 0.85rem; color: var(--text-muted);">2026-08-08</span>
+          </div>
+
+          <div style="margin-bottom: 1rem;">
+            <div style="display: flex; justify-content: space-between; font-size: 0.88rem; margin-bottom: 4px;">
+              <span>Daily Progress</span>
+              <span id="dash-progress-text">0%</span>
+            </div>
+            <div class="progress-container"><div id="dash-progress-bar" class="progress-fill" style="width: 0%;"></div></div>
+          </div>
+
+          <div id="dash-tasks-list">
+            <p style="color: var(--text-muted); text-align: center; padding: 2rem;">Loading today's schedule...</p>
+          </div>
+        </div>
+
+        <!-- High Priority Topics & Upcoming Exams -->
+        <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+          <!-- Top Priority Topics Card -->
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title"><i class="fa-solid fa-bolt" style="color: var(--accent-pink);"></i> Top Priority Topics</h2>
+              <button class="btn-outline" style="padding: 0.3rem 0.7rem; font-size: 0.8rem;" onclick="switchTab('topics')">View All</button>
+            </div>
+            <div id="dash-priority-topics-list">
+              <p style="color: var(--text-muted); text-align: center; padding: 1rem;">Calculating topic priorities...</p>
+            </div>
+          </div>
+
+          <!-- Upcoming Exams Countdown Card -->
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title"><i class="fa-solid fa-bell" style="color: var(--accent-amber);"></i> Upcoming Exams</h2>
+              <button class="btn-primary" style="padding: 0.3rem 0.7rem; font-size: 0.8rem;" onclick="openExamModal()">+ Add Exam</button>
+            </div>
+            <div id="dash-exams-list">
+              <p style="color: var(--text-muted); text-align: center; padding: 1rem;">Loading upcoming exams...</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. TODAY'S SCHEDULE VIEW -->
+    <section id="tab-schedule" class="tab-content">
+      <div class="card-header" style="margin-bottom: 1.5rem;">
+        <div>
+          <h2>Adaptive Daily Study Schedule</h2>
+          <p style="color: var(--text-muted);">Auto-prioritized based on exam dates, difficulty, and overdue tasks.</p>
+        </div>
+        <div style="display: flex; gap: 10px;">
+          <button class="btn-outline" onclick="triggerAutoReschedule()"><i class="fa-solid fa-rotate"></i> Auto-Reschedule Missed</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div id="full-schedule-list">
+          <p style="color: var(--text-muted); text-align: center; padding: 3rem;">Loading schedule...</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. SUBJECTS & TOPICS VIEW -->
+    <section id="tab-subjects" class="tab-content">
+      <div class="card-header" style="margin-bottom: 1.5rem;">
+        <div>
+          <h2>Subjects & Topic Modules</h2>
+          <p style="color: var(--text-muted);">Organize your courses, set difficulty ratings, and manage subtopics.</p>
+        </div>
+        <div style="display: flex; gap: 10px;">
+          <button class="btn-outline" onclick="openSubjectModal()">+ New Subject</button>
+          <button class="btn-primary" onclick="openTopicModal()">+ Add Topic</button>
+        </div>
+      </div>
+
+      <div id="subjects-container" class="grid-2">
+        <p style="color: var(--text-muted); text-align: center; padding: 3rem; grid-column: span 2;">Loading subjects & topics...</p>
+      </div>
+    </section>
+
+    <!-- 4. EXAMS VIEW -->
+    <section id="tab-exams" class="tab-content">
+      <div class="card-header" style="margin-bottom: 1.5rem;">
+        <div>
+          <h2>Exam Schedule & Proximity Boosts</h2>
+          <p style="color: var(--text-muted);">Exams dynamically adjust topic study priority scores as dates approach.</p>
+        </div>
+        <button class="btn-primary" onclick="openExamModal()">+ Schedule New Exam</button>
+      </div>
+
+      <div id="exams-container" class="grid-3">
+        <p style="color: var(--text-muted); text-align: center; padding: 3rem; grid-column: span 3;">Loading exam schedule...</p>
+      </div>
+    </section>
+
+    <!-- 5. POMODORO TIMER VIEW -->
+    <section id="tab-pomodoro" class="tab-content">
+      <div class="card timer-card">
+        <h2>Pomodoro Study Timer</h2>
+        <p style="color: var(--text-muted); margin-bottom: 1.5rem;">Focus deeply on high-priority topics with structured intervals.</p>
+
+        <div class="timer-modes">
+          <button id="mode-work" class="timer-mode-btn active" onclick="setTimerMode('work')">Focus (25m)</button>
+          <button id="mode-short" class="timer-mode-btn" onclick="setTimerMode('short')">Short Break (5m)</button>
+          <button id="mode-long" class="timer-mode-btn" onclick="setTimerMode('long')">Long Break (15m)</button>
+        </div>
+
+        <div class="form-group" style="max-width: 320px; margin: 0 auto 1.5rem auto;">
+          <label>Select Topic for Session</label>
+          <select id="pomodoro-topic-select" class="form-control">
+            <option value="">-- Choose Topic --</option>
+          </select>
+        </div>
+
+        <div class="timer-display" id="timer-display-val">25:00</div>
+
+        <div style="display: flex; justify-content: center; gap: 15px;">
+          <button id="timer-start-btn" class="btn-primary" style="padding: 0.8rem 2rem; font-size: 1.1rem;" onclick="toggleTimer()">
+            <i class="fa-solid fa-play"></i> Start Session
+          </button>
+          <button class="btn-outline" style="padding: 0.8rem 1.5rem;" onclick="resetTimer()">
+            <i class="fa-solid fa-rotate-left"></i> Reset
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. ANALYTICS VIEW -->
+    <section id="tab-analytics" class="tab-content">
+      <div class="card-header" style="margin-bottom: 1.5rem;">
+        <div>
+          <h2>Study Performance Analytics</h2>
+          <p style="color: var(--text-muted);">Track your daily study trends, weekly total hours, and subject breakdown.</p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- Daily Study Time Bar Chart Card -->
+        <div class="card">
+          <h3 style="margin-bottom: 1.2rem;"><i class="fa-solid fa-chart-column" style="color: var(--primary);"></i> Past 7 Days Study Hours</h3>
+          <div id="analytics-chart-container" style="display: flex; align-items: flex-end; justify-content: space-around; height: 220px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
+            <p style="color: var(--text-muted); margin: auto;">Loading analytics chart...</p>
+          </div>
+        </div>
+
+        <!-- Subject Progress Breakdown Card -->
+        <div class="card">
+          <h3 style="margin-bottom: 1.2rem;"><i class="fa-solid fa-list-check" style="color: var(--accent-pink);"></i> Subject Mastery Breakdown</h3>
+          <div id="analytics-subjects-list">
+            <p style="color: var(--text-muted); padding: 1rem;">Loading subject statistics...</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. AI ASSISTANT VIEW -->
+    <section id="tab-ai" class="tab-content">
+      <div class="card" style="max-width: 800px; margin: 0 auto;">
+        <div class="card-header">
+          <div>
+            <h2><i class="fa-solid fa-robot" style="color: var(--accent-cyan);"></i> AI Study Assistant</h2>
+            <p style="color: var(--text-muted);">Get personalized study plans, milestone recommendations, and revision strategies.</p>
+          </div>
+          <button class="btn-primary" onclick="fetchAIRecommendations()"><i class="fa-solid fa-wand-magic-sparkles"></i> Generate Plan</button>
+        </div>
+
+        <div id="ai-response-box" style="background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 1.5rem; min-height: 250px;">
+          <p style="color: var(--text-muted); text-align: center; padding-top: 4rem;">Click "Generate Plan" to receive customized academic guidance based on your upcoming exams and priority queue.</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- AUTH MODAL -->
+  <div id="auth-modal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="card-header">
+        <h3 id="auth-modal-title">Sign In to StudyFlow</h3>
+        <button class="btn-outline" style="border: none; font-size: 1.2rem;" onclick="closeAuthModal()">✕</button>
+      </div>
+
+      <form id="auth-form" onsubmit="handleAuthSubmit(event)">
+        <div class="form-group" id="name-group" style="display: none;">
+          <label>Full Name</label>
+          <input type="text" id="auth-name" class="form-control" placeholder="Alex Rivera">
+        </div>
+
+        <div class="form-group">
+          <label>Email Address</label>
+          <input type="email" id="auth-email" class="form-control" placeholder="alex@university.edu" required value="alex@university.edu">
+        </div>
+
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="auth-password" class="form-control" placeholder="••••••••" required value="password123">
+        </div>
+
+        <div style="margin-top: 1.5rem; display: flex; justify-content: space-between; align-items: center;">
+          <button type="button" class="btn-outline" onclick="toggleAuthMode()" id="auth-toggle-btn">Need an account? Register</button>
+          <button type="submit" class="btn-primary" id="auth-submit-btn">Login</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- CREATE SUBJECT MODAL -->
+  <div id="subject-modal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="card-header">
+        <h3>Create New Subject</h3>
+        <button class="btn-outline" style="border: none;" onclick="closeSubjectModal()">✕</button>
+      </div>
+      <form onsubmit="handleCreateSubject(event)">
+        <div class="form-group">
+          <label>Subject Name</label>
+          <input type="text" id="subj-name" class="form-control" placeholder="e.g. Operating Systems" required>
+        </div>
+        <div class="form-group">
+          <label>Course Code (Optional)</label>
+          <input type="text" id="subj-code" class="form-control" placeholder="e.g. CS302">
+        </div>
+        <div class="form-group">
+          <label>Subject Color Accent</label>
+          <input type="color" id="subj-color" class="form-control" value="#6366f1" style="height: 45px; cursor: pointer;">
+        </div>
+        <div style="margin-top: 1.5rem; text-align: right;">
+          <button type="submit" class="btn-primary">Save Subject</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- CREATE EXAM MODAL -->
+  <div id="exam-modal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="card-header">
+        <h3>Schedule New Exam</h3>
+        <button class="btn-outline" style="border: none;" onclick="closeExamModal()">✕</button>
+      </div>
+      <form onsubmit="handleCreateExam(event)">
+        <div class="form-group">
+          <label>Select Subject</label>
+          <select id="exam-subject-select" class="form-control" required></select>
+        </div>
+        <div class="form-group">
+          <label>Exam Title</label>
+          <input type="text" id="exam-title" class="form-control" placeholder="e.g. Midterm Exam - Graph Algorithms" required>
+        </div>
+        <div class="form-group">
+          <label>Exam Date</label>
+          <input type="date" id="exam-date" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label>Exam Weight / Importance (1 to 5)</label>
+          <input type="number" id="exam-weight" class="form-control" min="1" max="5" value="4" required>
+        </div>
+        <div style="margin-top: 1.5rem; text-align: right;">
+          <button type="submit" class="btn-primary">Schedule Exam</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- CREATE TOPIC MODAL -->
+  <div id="topic-modal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="card-header">
+        <h3>Add Study Topic</h3>
+        <button class="btn-outline" style="border: none;" onclick="closeTopicModal()">✕</button>
+      </div>
+      <form onsubmit="handleCreateTopic(event)">
+        <div class="form-group">
+          <label>Select Subject</label>
+          <select id="topic-subject-select" class="form-control" required></select>
+        </div>
+        <div class="form-group">
+          <label>Topic Title</label>
+          <input type="text" id="topic-title" class="form-control" placeholder="e.g. Dijkstra Shortest Path" required>
+        </div>
+        <div class="form-group">
+          <label>Difficulty (1 Easy - 5 Very Hard)</label>
+          <input type="number" id="topic-difficulty" class="form-control" min="1" max="5" value="3" required>
+        </div>
+        <div class="form-group">
+          <label>Estimated Study Time (Minutes)</label>
+          <input type="number" id="topic-minutes" class="form-control" min="15" value="60" step="15" required>
+        </div>
+        <div style="margin-top: 1.5rem; text-align: right;">
+          <button type="submit" class="btn-primary">Create Topic</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- App Script -->
+  <script src="/app.js"></script>
+</body>
+</html>
